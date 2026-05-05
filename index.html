@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Puzzle Library</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --green: #6abf5e;
+  --green-dim: #3d7a35;
+  --green-glow: rgba(106,191,94,0.15);
+  --bg: #080808;
+  --surface: #0f0f0f;
+  --border: #1e2e1c;
+  --text: #c8e0c4;
+  --text-dim: #4a6648;
+}
+
+body {
+  font-family: 'Noto Serif KR', Georgia, serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── Header ── */
+header {
+  border-bottom: 1px solid var(--border);
+  padding: 0 40px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+}
+
+.site-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--green);
+  text-transform: uppercase;
+}
+
+.site-title::before {
+  content: '> ';
+  opacity: 0.5;
+}
+
+/* ── Main ── */
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 64px 24px 80px;
+}
+
+.page-heading {
+  text-align: center;
+  margin-bottom: 72px;
+}
+
+.page-heading h2 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(2.8rem, 7vw, 4.5rem);
+  font-weight: 700;
+  color: var(--green);
+  letter-spacing: 6px;
+  margin-bottom: 20px;
+  text-shadow: 0 0 40px rgba(106,191,94,0.4);
+}
+
+.page-heading p {
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  letter-spacing: 1px;
+}
+
+/* ── Card grid ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1px;
+  border: 1px solid var(--border);
+}
+
+.card {
+  background: var(--surface);
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  transition: background 0.2s, border-color 0.2s;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--green-glow);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.card:hover {
+  border-color: var(--green-dim);
+}
+
+.card:hover::before {
+  opacity: 1;
+}
+
+.card-thumb {
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--border);
+  background: #0a0a0a;
+  position: relative;
+}
+
+.card-body {
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  position: relative;
+}
+
+.card-index {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--green-dim);
+  letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+
+.card-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--green);
+}
+
+.card-desc {
+  font-size: 0.88rem;
+  color: var(--text-dim);
+  line-height: 1.7;
+  flex: 1;
+}
+
+.card-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  padding: 2px 9px;
+  border: 1px solid;
+  letter-spacing: 0.5px;
+}
+
+.tag-green  { border-color: #2d5c20; color: #6abf5e; }
+.tag-blue   { border-color: #1a4060; color: #5aaccc; }
+.tag-orange { border-color: #6a3010; color: #d08040; }
+.tag-purple { border-color: #4a1868; color: #a870cc; }
+
+/* ── Footer ── */
+footer {
+  text-align: center;
+  padding: 48px 24px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+  border-top: 1px solid var(--border);
+}
+
+/* ── Scanline overlay ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="site-title">Puzzle Library</div>
+</header>
+
+<main>
+  <div class="page-heading">
+    <h2>Puzzle Library</h2>
+    <p>퍼즐을 선택하세요.</p>
+  </div>
+
+  <div class="grid" id="cardGrid"></div>
+</main>
+
+<footer>— Puzzle Library —</footer>
+
+<script>
+/* ── SVG 썸네일 헬퍼 ── */
+function svg(content, viewBox = '0 0 100 80') {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="90" height="72">${content}</svg>`;
+}
+
+/* ── 썸네일 정의 ── */
+const thumbTatami = svg(`
+  <rect x="5"  y="5"  width="90" height="70" rx="2" fill="#0a0a0a" stroke="#2a4a28" stroke-width="1.2"/>
+  <line x1="35" y1="5"  x2="35" y2="75" stroke="#2a4a28" stroke-width="0.8"/>
+  <line x1="65" y1="5"  x2="65" y2="75" stroke="#2a4a28" stroke-width="0.8"/>
+  <line x1="5"  y1="28" x2="95" y2="28" stroke="#2a4a28" stroke-width="0.8"/>
+  <line x1="5"  y1="52" x2="95" y2="52" stroke="#2a4a28" stroke-width="0.8"/>
+  <rect x="6"  y="6"  width="58" height="21" rx="1" fill="#1a3a18" stroke="#3a6a35" stroke-width="0.6"/>
+  <rect x="66" y="6"  width="28" height="21" rx="1" fill="#0e2a3a" stroke="#1a5070" stroke-width="0.6"/>
+  <rect x="6"  y="29" width="28" height="21" rx="1" fill="#3a1e08" stroke="#7a4020" stroke-width="0.6"/>
+  <rect x="36" y="29" width="58" height="21" rx="1" fill="#280e38" stroke="#6030a0" stroke-width="0.6"/>
+  <rect x="6"  y="53" width="28" height="21" rx="1" fill="#302800" stroke="#806800" stroke-width="0.6"/>
+  <rect x="36" y="53" width="28" height="21" rx="1" fill="#0a2a28" stroke="#207068" stroke-width="0.6"/>
+  <rect x="66" y="53" width="28" height="21" rx="1" fill="#1a3a18" stroke="#3a6a35" stroke-width="0.6"/>
+`);
+
+/* ── 퍼즐 목록 ── */
+const puzzles = [
+  {
+    title: '다다미 퍼즐',
+    desc:  '격자 위에 1×2 크기의 다다미를 빈틈없이 채우는 배치 퍼즐.',
+    path:  'project_01/',
+    tags:  [{ label: '배치', cls: 'tag-green' }],
+    thumb: thumbTatami,
+  },
+  /* ── 여기에 다음 퍼즐 추가 ──
+  {
+    title: '새 퍼즐 이름',
+    desc:  '퍼즐 설명',
+    path:  'project_02/',
+    tags:  [{ label: '태그', cls: 'tag-blue' }],
+    thumb: svg(`...SVG 내용...`),
+  },
+  */
+];
+
+/* ── 카드 렌더링 ── */
+const grid = document.getElementById('cardGrid');
+
+for (let i = 0; i < puzzles.length; i++) {
+  const p = puzzles[i];
+  const card = document.createElement('a');
+  card.className = 'card';
+  card.href = p.path;
+
+  const tags = p.tags.map(t =>
+    `<span class="tag ${t.cls}">${t.label}</span>`
+  ).join('');
+
+  const idx = String(i + 1).padStart(2, '0');
+
+  card.innerHTML = `
+    <div class="card-thumb">${p.thumb}</div>
+    <div class="card-body">
+      <div class="card-index"># ${idx}</div>
+      <div class="card-title">${p.title}</div>
+      <div class="card-desc">${p.desc}</div>
+      <div class="card-tags">${tags}</div>
+    </div>
+  `;
+
+  grid.appendChild(card);
+}
+</script>
+
+</body>
+</html>

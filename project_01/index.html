@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>다다미 퍼즐 — Puzzle Library</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --green: #6abf5e;
+  --green-dim: #3d7a35;
+  --green-glow: rgba(106,191,94,0.12);
+  --bg: #080808;
+  --surface: #0f0f0f;
+  --border: #1e2e1c;
+  --text: #c8e0c4;
+  --text-dim: #4a6648;
+}
+
+body {
+  font-family: 'Noto Serif KR', Georgia, serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── Scanline overlay ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.app {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+
+/* ── Nav ── */
+.nav {
+  margin-bottom: 28px;
+}
+.nav a {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.88rem;
+  color: var(--text-dim);
+  text-decoration: none;
+  letter-spacing: 1px;
+  transition: color 0.15s;
+}
+.nav a:hover { color: var(--green); }
+
+/* ── Title ── */
+h1 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--green);
+  margin-bottom: 28px;
+  letter-spacing: 3px;
+  text-shadow: 0 0 30px rgba(106,191,94,0.3);
+}
+
+/* ── Panel ── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+
+input[type="number"] {
+  width: 48px;
+  padding: 5px 4px;
+  border: 1px solid var(--border);
+  background: #0a0a0a;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--green);
+}
+input[type="number"]:focus {
+  outline: none;
+  border-color: var(--green-dim);
+}
+
+.sep {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-dim);
+}
+
+button {
+  font-family: 'JetBrains Mono', monospace;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.1s;
+  border: 1px solid;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  background: transparent;
+}
+
+.btn-primary {
+  color: var(--green);
+  border-color: var(--green-dim);
+}
+.btn-primary:hover {
+  background: var(--green-glow);
+  border-color: var(--green);
+}
+
+.btn-outline {
+  color: var(--text-dim);
+  border-color: var(--border);
+}
+.btn-outline:hover {
+  color: var(--text);
+  border-color: #2a4a28;
+}
+.btn-outline.active {
+  color: var(--green);
+  border-color: var(--green-dim);
+  background: var(--green-glow);
+}
+
+.btn-rot {
+  color: var(--text-dim);
+  border-color: var(--border);
+  min-width: 72px;
+}
+.btn-rot:hover {
+  color: var(--text);
+  border-color: #2a4a28;
+}
+
+.btn-danger {
+  color: #b05050;
+  border-color: #3a1818;
+}
+.btn-danger:hover {
+  background: rgba(176,80,80,0.08);
+  border-color: #6a2828;
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+/* ── Status row ── */
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+}
+
+.badge {
+  padding: 3px 10px;
+  border: 1px solid;
+  font-size: 0.8rem;
+  letter-spacing: 0.5px;
+}
+.badge-edit  { color: #c0a030; border-color: #5a4a10; }
+.badge-place { color: var(--green); border-color: var(--green-dim); }
+
+.stat { color: var(--text-dim); }
+
+/* ── Board ── */
+.board-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 20px;
+  overflow: auto;
+}
+
+#grid {
+  display: inline-grid;
+  gap: 0;
+  box-shadow: 0 0 0 1px var(--green-dim);
+}
+
+.cell {
+  width: 40px;
+  height: 40px;
+  border-right: 1px solid #1a2a18;
+  border-bottom: 1px solid #1a2a18;
+  cursor: pointer;
+  position: relative;
+  transition: filter 0.08s;
+}
+
+.cell-inactive        { background: #0d0d0d; }
+.cell-inactive:hover  { background: #111; }
+
+.cell-empty           { background: #0a0f0a; }
+.cell-empty:hover     { background: #0f180e; }
+
+.cell-preview         { background: rgba(106,191,94,0.18) !important; }
+
+.cell-tatami          { cursor: pointer; }
+.cell-tatami:hover    { filter: brightness(0.8); }
+
+.tami-hl { border-right-color: transparent !important; }
+.tami-vt { border-bottom-color: transparent !important; }
+
+/* ── Hint ── */
+.hint-bar {
+  margin-top: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  letter-spacing: 0.3px;
+  line-height: 1.8;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="nav">
+    <a href="../index.html">← library</a>
+  </nav>
+
+  <h1>다다미 퍼즐</h1>
+
+  <div class="panel">
+    <span class="label">격자 크기</span>
+    <input type="number" id="iW" value="6" min="1" max="40">
+    <span class="sep">×</span>
+    <input type="number" id="iH" value="4" min="1" max="40">
+    <button class="btn-primary" onclick="generateGrid()">생성</button>
+
+    <div class="divider"></div>
+
+    <button class="btn-outline"        id="btnEdit"  onclick="setMode('edit')">편집</button>
+    <button class="btn-outline active" id="btnPlace" onclick="setMode('place')">배치</button>
+
+    <div class="divider"></div>
+
+    <button class="btn-rot" id="btnRot" onclick="toggleRot()" title="R 키로도 전환">━ 가로</button>
+
+    <div class="divider"></div>
+
+    <button class="btn-danger" onclick="clearAll()">초기화</button>
+  </div>
+
+  <div class="status-row">
+    <span class="badge badge-place" id="modeBadge">배치 모드</span>
+    <span class="stat" id="stat"></span>
+  </div>
+
+  <div class="board-panel">
+    <div id="grid"></div>
+  </div>
+
+  <div class="hint-bar">
+    배치 모드: 클릭 → 다다미 놓기 / 다시 클릭 → 제거 &nbsp;·&nbsp;
+    편집 모드: 클릭 → 칸 켜기/끄기 &nbsp;·&nbsp;
+    R 키 / 우클릭: 방향 전환
+  </div>
+</div>
+
+<script>
+const COLORS = [
+  '#2a5c22','#0e3a50','#5a3010','#3a1060',
+  '#4a4010','#0a3830','#602020','#1a3460',
+  '#304810','#203c30',
+];
+
+let W = 6, H = 4;
+let active = [];
+let pieces = [];
+let pid = 0;
+let mode = 'place';
+let horiz = true;
+let hoverX = -1, hoverY = -1;
+
+function init() {
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey)
+      if (mode === 'place') toggleRot();
+  });
+  generateGrid();
+}
+
+function generateGrid() {
+  W = clamp(parseInt(document.getElementById('iW').value) || 6, 1, 40);
+  H = clamp(parseInt(document.getElementById('iH').value) || 4, 1, 40);
+  active = Array.from({length: H}, () => new Array(W).fill(true));
+  pieces = []; pid = 0; hoverX = hoverY = -1;
+  render();
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function buildPM() {
+  const pm = {};
+  for (const p of pieces) {
+    pm[`${p.x},${p.y}`] = p;
+    pm[p.h ? `${p.x+1},${p.y}` : `${p.x},${p.y+1}`] = p;
+  }
+  return pm;
+}
+
+function pieceAt(x, y) {
+  return pieces.find(p =>
+    p.h ? p.y === y && (p.x === x || p.x+1 === x)
+        : p.x === x && (p.y === y || p.y+1 === y)
+  ) || null;
+}
+
+function getCell(x, y) {
+  return document.querySelector(`#grid [data-x="${x}"][data-y="${y}"]`);
+}
+
+function applyPreview() {
+  document.querySelectorAll('#grid .cell-preview')
+    .forEach(el => el.classList.remove('cell-preview'));
+  if (mode !== 'place' || hoverX < 0 || hoverY < 0) return;
+  if (!active[hoverY]?.[hoverX] || pieceAt(hoverX, hoverY)) return;
+  if (horiz) {
+    if (hoverX+1 < W && active[hoverY][hoverX+1] && !pieceAt(hoverX+1, hoverY)) {
+      getCell(hoverX,   hoverY)?.classList.add('cell-preview');
+      getCell(hoverX+1, hoverY)?.classList.add('cell-preview');
+    }
+  } else {
+    if (hoverY+1 < H && active[hoverY+1]?.[hoverX] && !pieceAt(hoverX, hoverY+1)) {
+      getCell(hoverX, hoverY)?.classList.add('cell-preview');
+      getCell(hoverX, hoverY+1)?.classList.add('cell-preview');
+    }
+  }
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  grid.style.gridTemplateColumns = `repeat(${W}, 40px)`;
+  grid.innerHTML = '';
+  const pm = buildPM();
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const el = document.createElement('div');
+      el.className = 'cell';
+      el.dataset.x = x; el.dataset.y = y;
+      const p = pm[`${x},${y}`];
+      if (!active[y][x]) {
+        el.classList.add('cell-inactive');
+      } else if (p) {
+        el.classList.add('cell-tatami');
+        el.style.background = p.color;
+        if (p.h && x === p.x)  el.classList.add('tami-hl');
+        if (!p.h && y === p.y) el.classList.add('tami-vt');
+      } else {
+        el.classList.add('cell-empty');
+      }
+      el.addEventListener('click',        () => onClick(x, y));
+      el.addEventListener('contextmenu',  e  => { e.preventDefault(); if (mode === 'place') toggleRot(); });
+      el.addEventListener('mouseenter',   () => { hoverX = x; hoverY = y; applyPreview(); });
+      el.addEventListener('mouseleave',   () => { hoverX = -1; hoverY = -1; applyPreview(); });
+      grid.appendChild(el);
+    }
+  }
+  applyPreview();
+  updateStat();
+}
+
+function onClick(x, y) {
+  if (mode === 'edit') {
+    pieces = pieces.filter(p =>
+      p.h ? !(p.y === y && (p.x === x || p.x+1 === x))
+          : !(p.x === x && (p.y === y || p.y+1 === y))
+    );
+    active[y][x] = !active[y][x];
+    render(); return;
+  }
+  const p = pieceAt(x, y);
+  if (p) { pieces = pieces.filter(pi => pi.id !== p.id); render(); return; }
+  if (!active[y][x]) return;
+  if (horiz) {
+    if (x+1 >= W || !active[y][x+1] || pieceAt(x+1, y)) return;
+    place(x, y, true);
+  } else {
+    if (y+1 >= H || !active[y+1]?.[x] || pieceAt(x, y+1)) return;
+    place(x, y, false);
+  }
+}
+
+function place(x, y, h) {
+  pieces.push({ id: pid, x, y, h, color: COLORS[pid % COLORS.length] });
+  pid++;
+  render();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnEdit') .classList.toggle('active', m === 'edit');
+  document.getElementById('btnPlace').classList.toggle('active', m === 'place');
+  const badge = document.getElementById('modeBadge');
+  badge.textContent = m === 'edit' ? '편집 모드' : '배치 모드';
+  badge.className = 'badge ' + (m === 'edit' ? 'badge-edit' : 'badge-place');
+  applyPreview();
+  updateStat();
+}
+
+function toggleRot() {
+  horiz = !horiz;
+  document.getElementById('btnRot').textContent = horiz ? '━ 가로' : '┃ 세로';
+  applyPreview();
+}
+
+function clearAll() { pieces = []; render(); }
+
+function updateStat() {
+  let total = 0;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (active[y][x]) total++;
+  const covered = pieces.length * 2;
+  const rem = total - covered;
+  const el = document.getElementById('stat');
+  if (mode === 'place') {
+    el.textContent = `다다미 ${pieces.length}개  ·  ${covered} / ${total}칸  ·  남은 칸 ${rem}`;
+  } else {
+    el.textContent = `활성 칸 ${total}개  ·  클릭으로 켜기/끄기`;
+  }
+}
+
+init();
+</script>
+</body>
+</html>
